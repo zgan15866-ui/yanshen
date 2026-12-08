@@ -46,11 +46,22 @@
   .seg button{flex:1;border:0;background:none;padding:10px;border-radius:9px;font-size:16px;color:var(--muted);font-weight:600}
   .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .seg button.on.out{color:var(--out)} .seg button.on.in{color:var(--in)}
-  .amount{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--soft);padding-bottom:8px;margin-bottom:14px}
+  .amount{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--soft);padding-bottom:8px;margin-bottom:8px}
   .amount span{font-size:28px;color:var(--muted)}
-  .amount input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font-size:36px;font-weight:600;width:100%}
+  .amount input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font-size:36px;font-weight:600;width:100%;caret-color:transparent}
+  .amount input[readonly]{opacity:1;-webkit-text-fill-color:var(--ink)}
   .amount.expr input{font-size:24px}
-  .amount .op{flex:none;align-self:center;width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--accent);font-size:24px;font-weight:700;padding:0}
+  .keypad{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:48px;gap:8px;margin:0 0 14px}
+  .keypad button,.moreops button{min-width:0;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+  .keypad button:active,.moreops button:active{opacity:.72}
+  .keypad .k-plus{grid-column:4;grid-row:1 / span 2;background:var(--accent);color:#fff;font-size:34px;font-weight:700}
+  .keypad .k-minus{background:var(--soft);color:var(--accent);font-size:28px;font-weight:700}
+  .keypad .k-more{color:var(--muted);font-size:16px;font-weight:700}
+  .keypad .k-more.on{background:var(--soft);color:var(--accent)}
+  .keypad .k-plus.on{box-shadow:inset 0 0 0 3px rgba(255,255,255,.9)}
+  .keypad .k-minus.on,.moreops button.on{background:var(--accent);color:#fff}
+  .moreops{display:flex;gap:8px;margin:-6px 0 14px}
+  .moreops button{flex:1;height:44px;font-size:20px;background:var(--soft);color:var(--accent)}
   .calc{margin:-8px 0 14px;font-size:15px;color:var(--muted)}
   .calc b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
@@ -161,6 +172,10 @@
       <div class="m">本月已花 <b id="heroOut"></b></div>
       <div class="bud" id="heroBud" hidden></div>
     </div>
+    <div class="card bk" id="updCard" hidden>
+      <div id="updText">✨ 发现新版本，点下面更新（已记的账不会丢）。</div>
+      <div class="row" style="margin:10px 0 0"><button class="primary" id="updGo" style="flex:1;padding:10px 14px;font-size:15px">立即更新</button><button class="ghost" id="updLater" style="flex:1">稍后再说</button></div>
+    </div>
     <div class="card bk" id="bkCard" hidden>
       <div id="bkText"></div>
       <div class="row" style="margin:10px 0 0"><button class="ghost" id="bkGo" style="flex:1">去备份</button><button class="ghost" id="bkLater" style="flex:1">过几天再说</button></div>
@@ -175,8 +190,22 @@
         <button data-t="out" class="on out">支出</button>
         <button data-t="in">收入</button>
       </div>
-      <div class="amount"><span class="cur">¥</span><input id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off"><button class="op" data-op="+" aria-label="加">＋</button><button class="op" data-op="-" aria-label="减">－</button></div>
+      <div class="amount"><span class="cur">¥</span><input id="amt" inputmode="none" readonly tabindex="0" placeholder="0.00" autocomplete="off" aria-label="金额"></div>
       <div class="calc" id="calcLine" hidden></div>
+      <div class="keypad" id="keypad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" class="k-plus" data-k="+" aria-label="加">＋</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" class="k-minus" data-k="-" aria-label="减">－</button>
+        <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button>
+        <button type="button" data-k="bksp" aria-label="删除">⌫</button>
+        <button type="button" class="k-more" id="kMore" data-k="more" aria-expanded="false" aria-label="乘和除">×÷</button>
+      </div>
+      <div class="moreops" id="moreOps" hidden>
+        <button type="button" data-k="*" aria-label="乘">×</button>
+        <button type="button" data-k="/" aria-label="除">÷</button>
+      </div>
       <div class="curline" id="curPick" hidden></div>
       <div class="rateline" id="rateLine" hidden></div>
       <div class="chips" id="cats"></div>
@@ -277,6 +306,7 @@
     </div>
     <div class="card">
       <p class="sub" id="countInfo"></p>
+      <p class="sub" id="verInfo">当前版本：yanshen-v3</p>
       <p class="sub">请从桌面图标打开使用。如果只在 Safari 里打开、又很久不用，iOS 可能会清掉数据。</p>
     </div>
   </section>
@@ -504,49 +534,185 @@
     var b=e.target.closest("button"); if(!b) return;
     curSub = curSub===b.dataset.s ? "" : b.dataset.s; renderCats();
   });
-  // 金额可以写成算式，例如 12.5+8+3-2，自动算出合计
+  // 金额可以写成算式，例如 12.5+8+3-2、10+2*3。输入时自动算出合计：先乘除，后加减，括号分组。
+  // 手写解析，不用 eval / Function，避免把用户输入当成代码执行。
   function cleanAmt(v){
-    v=v.replace(/[＋]/g,"+").replace(/[－—–]/g,"-").replace(/[^\d.+\-]/g,"");
-    v=v.replace(/^[+\-]+/,"").replace(/([+\-])[+\-]+/g,"$1");
-    return v.split(/([+\-])/).map(function(t){
-      if(t==="+"||t==="-") return t;
-      var p=t.split("."); if(p.length>2) t=p[0]+"."+p.slice(1).join("");
-      p=t.split("."); if(p[1]&&p[1].length>2) t=p[0]+"."+p[1].slice(0,2);
-      return t;
-    }).join("");
+    v=String(v==null?"":v);
+    v=v.replace(/[=＝].*$/,"");
+    v=v.replace(/[＋]/g,"+").replace(/[－—–−]/g,"-").replace(/[×✕✖＊]/g,"*").replace(/[÷／]/g,"/");
+    v=v.replace(/[^\d.+\-*\/()]/g,"");
+    v=v.replace(/^[+\-*\/]+/,"").replace(/([+\-*\/])[+\-*\/]+/g,"$1");
+    var out="", num="";
+    function flush(atEnd){
+      if(num==="") return;
+      var d=num.indexOf(".");
+      if(d>=0){
+        var frac=num.slice(d+1).replace(/\./g,"");
+        if(frac.length>2) frac=frac.slice(0,2);
+        num = frac ? num.slice(0,d)+"."+frac : (atEnd ? num.slice(0,d)+"." : num.slice(0,d));
+      }
+      out+=num; num="";
+    }
+    for(var i=0;i<v.length;i++){
+      var c=v.charAt(i);
+      if("+-*/()".indexOf(c)>=0){ flush(false); out+=c; }
+      else num+=c;
+    }
+    flush(true);
+    return out;
+  }
+  function toCents(n){
+    if(typeof n!=="number"||!isFinite(n)) return NaN;
+    var s=n<0?-1:1;
+    return s*Math.round(Math.abs(n)*100+1e-8);
   }
   function evalAmt(v){
-    var parts=cleanAmt(v).split(/([+\-])/), total=0, sign=1, any=false;
-    parts.forEach(function(t){
-      if(t==="+"){ sign=1; return; } if(t==="-"){ sign=-1; return; }
-      var n=parseFloat(t); if(!isNaN(n)){ total+=sign*Math.round(n*100); any=true; }
-    });
-    return any ? total : NaN;
+    var s=cleanAmt(v).replace(/[+\-*\/.]+$/,""), i=0;
+    if(!s) return NaN;
+    function peek(){ return s.charAt(i); }
+    function parseNum(){
+      var st=i;
+      while(i<s.length && (s.charAt(i)>="0"&&s.charAt(i)<="9"||s.charAt(i)===".")) i++;
+      if(st===i) return NaN;
+      var n=parseFloat(s.slice(st,i));
+      return isNaN(n)?NaN:n;
+    }
+    function parseFactor(){
+      if(peek()==="("){
+        i++;
+        var inner=parseSum();
+        if(isNaN(inner)||peek()!==")") return NaN;
+        i++;
+        return inner;
+      }
+      return parseNum();
+    }
+    function parseTerm(){
+      var n=parseFactor();
+      if(isNaN(n)) return NaN;
+      while(peek()==="*"||peek()==="/"){
+        var op=s.charAt(i++);
+        var r=parseFactor();
+        if(isNaN(r)||!isFinite(r)) return NaN;
+        if(op==="/"){ if(r===0) return NaN; n=n/r; }
+        else n=n*r;
+        if(!isFinite(n)) return NaN;
+      }
+      return n;
+    }
+    function parseSum(){
+      var n=parseTerm();
+      if(isNaN(n)) return NaN;
+      while(peek()==="+"||peek()==="-"){
+        var op=s.charAt(i++);
+        var r=parseTerm();
+        if(isNaN(r)) return NaN;
+        n=op==="-"?n-r:n+r;
+        if(!isFinite(n)) return NaN;
+      }
+      return n;
+    }
+    var n=parseSum();
+    if(isNaN(n)||i!==s.length) return NaN;
+    return toCents(n);
   }
-  function isExpr(v){ return /[+\-]/.test(cleanAmt(v).replace(/[+\-]$/,"")); }
+  function isExpr(v){ return /[+\-*\/]/.test(cleanAmt(v).replace(/[+\-*\/]$/,"")); }
+  function amtMsg(v){
+    var s=cleanAmt(v).replace(/[+\-*\/.]+$/,"");
+    if(/\/(?:0+(?:\.0*)?|\.0+)(?![.\d])/.test(s)) return "不能除以 0";
+    return "算式还不完整，请检查";
+  }
   function showCalc(){
     var v=$("amt").value, ex=isExpr(v);
     $("amt").parentNode.classList.toggle("expr", ex);
     $("calcLine").hidden=!ex;
     var fc=selCur(), c0=evalAmt(v), conv = fc!==db.cur && db.rates[fc] && c0>0 ? '，约 '+money(Math.round(c0*db.rates[fc])) : '';
-    if(ex){ $("calcLine").innerHTML = c0>0 ? '合计 <b>'+money(c0,fc)+'</b>'+conv : '合计不能小于等于 0，请检查'; }
+    if(ex){ $("calcLine").innerHTML = c0>0 ? '合计 <b>'+money(c0,fc)+'</b>'+conv : (isNaN(c0)?amtMsg(v):'合计不能小于等于 0，请检查'); }
     else if(conv){ $("calcLine").hidden=false; $("calcLine").innerHTML='约 <b>'+money(Math.round(c0*db.rates[fc]))+'</b>'; }
+    syncPad();
+  }
+  // 手机数字键盘：加号最大并靠右，减号在它下面；乘除收进「×÷」，不跟加法抢位置。
+  function syncPad(){
+    var v=cleanAmt($("amt").value), op=/[+\-*\/]$/.test(v)?v.slice(-1):"";
+    if(op==="*"||op==="/") $("moreOps").hidden=false;
+    var open=!$("moreOps").hidden;
+    $("kMore").classList.toggle("on", open);
+    $("kMore").setAttribute("aria-expanded", open?"true":"false");
+    [].forEach.call(document.querySelectorAll("#keypad [data-k], #moreOps [data-k]"), function(b){
+      var k=b.getAttribute("data-k");
+      b.classList.toggle("on", !!op && k===op);
+    });
+  }
+  function amtPush(ch){
+    var inp=$("amt"), v=cleanAmt(inp.value), tail;
+    if(ch==="bksp") v=v.slice(0,-1);
+    else if(ch==="("||ch===")") v+=ch;
+    else if(ch==="+"||ch==="-"||ch==="*"||ch==="/"){
+      if(!v||v==="."||/[(]$/.test(v)){ toast("先输入第一笔金额"); return; }
+      v=v.replace(/[+\-*\/.]+$/,"")+ch;
+    } else if(ch==="."){
+      tail=v.split(/[+\-*\/()]/).pop();
+      if(tail.indexOf(".")>=0) return;
+      v+=(tail?"":"0")+".";
+    } else if(/^[0-9]$/.test(ch)){
+      tail=v.split(/[+\-*\/()]/).pop();
+      v = tail==="0" ? v.slice(0,-1)+ch : v+ch;
+    } else return;
+    inp.value=cleanAmt(v);
+    showCalc();
   }
   $("amt").addEventListener("input",function(){
     var v=cleanAmt(this.value);
     if(v!==this.value) this.value=v;
     showCalc();
   });
-  [].forEach.call(document.querySelectorAll(".amount .op"),function(b){
-    b.addEventListener("pointerdown",function(e){ e.preventDefault(); });
-    b.addEventListener("click",function(){
-      var inp=$("amt"), v=cleanAmt(inp.value);
-      if(!v){ toast("先输入第一笔金额"); inp.focus(); return; }
-      v=v.replace(/[+\-]$/,"")+b.getAttribute("data-op");
-      inp.value=v; showCalc(); inp.focus();
-      try{ inp.setSelectionRange(v.length,v.length); }catch(e){}
-    });
+  $("amt").addEventListener("keydown",function(e){
+    var k=e.key, op=k;
+    if(k==="Backspace"||k==="Delete"){ e.preventDefault(); amtPush("bksp"); return; }
+    if(k==="Enter"){ e.preventDefault(); return; }
+    if(/^[0-9]$/.test(k)){ e.preventDefault(); amtPush(k); return; }
+    if(k==="."||k===","){ e.preventDefault(); amtPush("."); return; }
+    if(k==="x"||k==="X"||k==="×"||k==="*") op="*";
+    else if(k==="÷") op="/";
+    if(op==="+"||op==="-"||op==="*"||op==="/"){ e.preventDefault(); amtPush(op); return; }
+    if(k==="("||k===")"){ e.preventDefault(); amtPush(k); }
   });
+  $("amt").addEventListener("paste",function(e){
+    var t=(e.clipboardData||window.clipboardData);
+    if(!t) return;
+    e.preventDefault();
+    this.value=cleanAmt(this.value+(t.getData("text")||""));
+    showCalc();
+  });
+  (function(){
+    var root=$("formCard"), hold=0, skipClick=false;
+    function fire(b){
+      var k=b.getAttribute("data-k");
+      if(k==="more"){ $("moreOps").hidden=!$("moreOps").hidden; syncPad(); return; }
+      amtPush(k);
+    }
+    root.addEventListener("pointerdown",function(e){
+      var b=e.target.closest("#keypad button, #moreOps button");
+      if(!b) return;
+      e.preventDefault();
+      if(b.getAttribute("data-k")==="bksp") hold=setTimeout(function(){ hold=0; $("amt").value=""; showCalc(); }, 480);
+    });
+    root.addEventListener("pointerup",function(e){
+      if(hold){ clearTimeout(hold); hold=0; }
+      var b=e.target.closest("#keypad button, #moreOps button");
+      if(!b||e.pointerType==="mouse") return;
+      skipClick=true;
+      setTimeout(function(){ skipClick=false; }, 500);
+      fire(b);
+    });
+    root.addEventListener("pointercancel",function(){ if(hold){ clearTimeout(hold); hold=0; } });
+    root.addEventListener("click",function(e){
+      var b=e.target.closest("#keypad button, #moreOps button");
+      if(!b) return;
+      if(skipClick){ skipClick=false; return; }
+      fire(b);
+    });
+  })();
 
   // 照片
   function showPhoto(){
@@ -571,7 +737,7 @@
   function resetForm(){
     editingId=null; photo=null; showPhoto();
     curSel = db.lastCur && (db.lastCur===db.cur || db.curs.indexOf(db.lastCur)>=0) ? db.lastCur : db.cur;
-    $("amt").value=""; $("note").value=""; $("date").value=todayStr(); showCalc();
+    $("amt").value=""; $("note").value=""; $("date").value=todayStr(); $("moreOps").hidden=true; showCalc();
     $("editBar").hidden=true; $("save").textContent="保存"; renderCurPick();
     if(SUBS[curCat] && curType==="out"){ curSub=autoSub(); }
     renderCats();
@@ -597,11 +763,12 @@
   $("editCancel").onclick=function(){ resetForm(); };
 
   $("save").addEventListener("click",async function(){
-    var raw=cleanAmt($("amt").value).replace(/[+\-]$/,""), cents=evalAmt(raw), expr=isExpr(raw)?raw:"";
+    var raw=cleanAmt($("amt").value).replace(/[+\-*\/.]+$/,""), cents=evalAmt(raw), expr=isExpr(raw)?raw:"";
     var pending=false;
-    if(!cents||cents<=0){
+    if(!(cents>0)){
+      if(isNaN(cents) && expr){ toast(amtMsg(raw)); $("amt").focus(); return; }
       if(photo){ pending=true; cents=0; }
-      else { toast("请输入金额"); $("amt").focus(); return; }
+      else { toast(expr ? "合计不能小于等于 0，请检查" : "请输入金额"); $("amt").focus(); return; }
     }
     var fcur=selCur();
     if(fcur!==db.cur && !pending && !db.rates[fcur]){ toast("请先在「设置」里填 "+fcur+" 的汇率"); return; }
@@ -639,7 +806,7 @@
         '<div class="num '+(i.type==="out"?"out-c":"in-c")+'">'+(i.type==="out"?"-":"+")+money(i.amt,foreign?i.cur:null)+(foreign?'<span class="orig">≈'+money(baseAmt(i))+'</span>':'')+'</div>';
       html+='<div class="item" data-edit="'+i.id+'">'+(i.photo?'<div class="ith" data-photo="'+i.photo+'"></div>':'')+
         '<div class="grow"><div class="cat">'+label+'</div>'+
-        ((i.note||i.expr)?'<div class="meta">'+[i.note?esc(i.note):"", i.expr?"🧮 "+esc(i.expr.replace(/([+\-])/g," $1 ")):""].filter(Boolean).join(" · ")+'</div>':(i.pending?'<div class="meta">'+i.date.slice(5).replace("-","月")+'日 · 点我补上金额</div>':''))+'</div>'+
+        ((i.note||i.expr)?'<div class="meta">'+[i.note?esc(i.note):"", i.expr?"🧮 "+esc(i.expr.replace(/([+\-*\/])/g," $1 ")):""].filter(Boolean).join(" · ")+'</div>':(i.pending?'<div class="meta">'+i.date.slice(5).replace("-","月")+'日 · 点我补上金额</div>':''))+'</div>'+
         amount+'<button class="del" data-id="'+i.id+'" aria-label="删除">×</button></div>';
     });
     return html;
@@ -979,8 +1146,33 @@
     $("pCam").disabled=true; $("pLib").disabled=true;
   });
 
+  var APPV="yanshen-v3", updWaiting=null, updClicked=false, updReloading=false, updSnooze=false;
+  function updPaint(){ $("updCard").hidden = updSnooze || !updWaiting; }
+  function updShow(sw){ if(!sw || !navigator.serviceWorker.controller) return; updWaiting=sw; updPaint(); }
+  function updReload(){ if(updReloading) return; updReloading=true; location.reload(); }
+  function updActivate(){ updClicked=true; if(updWaiting){ try{ updWaiting.postMessage("SKIP_WAITING"); }catch(e){} } setTimeout(updReload, 500); }
+  $("updGo").onclick=updActivate;
+  $("updLater").onclick=function(){ updSnooze=true; updPaint(); };
+  if($("verInfo")) $("verInfo").textContent="当前版本："+APPV;
+
   if("serviceWorker" in navigator && location.protocol==="https:"){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      function watch(sw){
+        if(!sw) return;
+        if(sw.state==="installed") updShow(sw);
+        sw.addEventListener("statechange", function(){ if(sw.state==="installed") updShow(sw); });
+      }
+      if(reg.waiting) updShow(reg.waiting);
+      if(reg.installing) watch(reg.installing);
+      reg.addEventListener("updatefound", function(){ watch(reg.installing); });
+      try{ reg.update(); }catch(e){}
+      document.addEventListener("visibilitychange", function(){
+        if(document.visibilityState==="visible"){ try{ reg.update(); }catch(e){} }
+      });
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(updClicked) updReload();
+    });
   }
 })();
 </script>
